@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Drink Water Reminder</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <div id="notif-banner" class="notif-banner hidden" role="status">
+        <p id="notif-banner-text">Reminders need notification permission to work.</p>
+        <button id="enable-notifs" type="button">Send test notification</button>
+      </div>
+
+      <header class="header">
+        <h1 class="title">Drink Water</h1>
+        <label class="toggle-row">
+          <span class="toggle-label" id="toggle-label">Reminders on</span>
+          <input type="checkbox" id="enabled-toggle" checked />
+          <span class="toggle-track" aria-hidden="true"></span>
+        </label>
+      </header>
+
+      <section class="hero-card glass-section">
+        <div class="mascot-wrap" id="mascot-wrap" aria-hidden="true">
+          <img
+            id="mascot-img"
+            class="mascot"
+            src="assets/mascot-happy.png"
+            alt=""
+            width="72"
+            height="72"
+          />
+        </div>
+
+        <div class="glass" id="glass-container" aria-label="Today's water progress">
+          <svg class="glass-svg" viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <clipPath id="glass-clip">
+                <path d="M30 20 L35 140 Q35 150 60 150 Q85 150 85 140 L90 20 Z" />
+              </clipPath>
+              <linearGradient id="water-gradient" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stop-color="#3b82f6" />
+                <stop offset="100%" stop-color="#93c5fd" />
+              </linearGradient>
+            </defs>
+            <path
+              class="glass-outline"
+              d="M30 20 L35 140 Q35 150 60 150 Q85 150 85 140 L90 20 Z"
+              fill="rgba(255,255,255,0.5)"
+            />
+            <rect
+              id="water-level"
+              class="water-level"
+              x="28"
+              y="150"
+              width="64"
+              height="0"
+              clip-path="url(#glass-clip)"
+            />
+            <path class="glass-shine" d="M38 28 L40 118" />
+            <ellipse class="water-surface" id="water-surface" cx="60" cy="150" rx="26" ry="3" />
+          </svg>
+          <div id="confetti" class="confetti hidden" aria-hidden="true"></div>
+        </div>
+
+        <p class="count-label" id="count-label">0 of 8 glasses today</p>
+        <p class="status-line" id="status-line">You've got this 💙</p>
+      </section>
+
+      <button id="drink-btn" type="button" class="drink-btn">I drank water 💧</button>
+
+      <details class="settings">
+        <summary>Settings</summary>
+        <p id="settings-error" class="settings-error hidden" role="alert"></p>
+        <div class="settings-grid">
+          <label>
+            Daily target
+            <input type="number" id="target-input" min="1" max="20" value="8" />
+          </label>
+          <label>
+            Remind every (min)
+            <input type="number" id="interval-input" min="5" max="240" value="45" />
+          </label>
+          <label>
+            Active from
+            <input type="time" id="start-input" value="08:00" />
+          </label>
+          <label class="settings-wide">
+            Active until
+            <input type="time" id="end-input" value="22:00" />
+          </label>
+        </div>
+      </details>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

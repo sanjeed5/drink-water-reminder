@@ -1,0 +1,5 @@
+.DS_Store
+*.zip
+.cursor/
+store-assets/*.jpg
+store-assets/*.png
