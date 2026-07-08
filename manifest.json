@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Drink Water Reminder",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Friendly nudges to drink water on a schedule. Log glasses and hit your daily goal.",
   "permissions": ["alarms", "notifications", "storage"],
   "background": {

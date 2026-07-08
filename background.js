@@ -162,9 +162,18 @@ async function clearNudgeAlarm() {
   await chrome.alarms.clear(NUDGE_ALARM_NAME);
 }
 
+async function createAlarm(name, alarmInfo) {
+  // Await so MV3 service workers don't terminate before the alarm is registered.
+  await chrome.alarms.create(name, alarmInfo);
+}
+
 async function clearPendingReminder() {
   await saveState({ pendingReminderSince: null, nudgeCount: 0 });
   await clearNudgeAlarm();
+}
+
+function withoutPendingReminder(state) {
+  return { ...state, pendingReminderSince: null, nudgeCount: 0 };
 }
 
 function targetReached(state) {
@@ -189,14 +198,21 @@ async function scheduleWakeAtNextActiveStart(state) {
     state.activeHoursEnd
   );
   if (delayMs > 0) {
-    chrome.alarms.create(ALARM_NAME, { when: Date.now() + delayMs });
+    await createAlarm(ALARM_NAME, { when: Date.now() + delayMs });
   }
 }
 
 async function scheduleMainInterval(state) {
-  await clearReminderAlarm();
-  if (!state.enabled) return;
+  if (!state.enabled) {
+    await clearReminderAlarm();
+    return;
+  }
+
+  // While a reminder is waiting for "Mark as drank", leave the main alarm alone.
+  // Never clear-then-bail: that used to wipe the only remaining schedule.
   if (state.pendingReminderSince) return;
+
+  await clearReminderAlarm();
 
   const now = new Date();
   if (targetReached(state)) {
@@ -210,7 +226,7 @@ async function scheduleMainInterval(state) {
   }
 
   const interval = clampInterval(state.intervalMinutes);
-  chrome.alarms.create(ALARM_NAME, { delayInMinutes: interval });
+  await createAlarm(ALARM_NAME, { delayInMinutes: interval });
 }
 
 function createNotification(options) {
@@ -255,12 +271,13 @@ async function scheduleNudgeAlarm(state) {
 
   if (!shouldSendReminder(state)) {
     await clearPendingReminder();
-    await scheduleMainInterval(state);
+    await scheduleMainInterval(withoutPendingReminder(state));
     return;
   }
 
-  const nudge = NUDGE_INTERVAL_MINUTES;
-  chrome.alarms.create(NUDGE_ALARM_NAME, { delayInMinutes: nudge });
+  await createAlarm(NUDGE_ALARM_NAME, {
+    delayInMinutes: NUDGE_INTERVAL_MINUTES,
+  });
 }
 
 async function handleNudgeAlarm() {
@@ -269,7 +286,7 @@ async function handleNudgeAlarm() {
 
   if (!state.pendingReminderSince || !shouldSendReminder(state)) {
     await clearPendingReminder();
-    await scheduleMainInterval(state);
+    await scheduleMainInterval(withoutPendingReminder(state));
     return;
   }
 
@@ -296,6 +313,7 @@ async function recordDrink() {
 
   await clearPendingReminder();
   await chrome.notifications.clear(NOTIFICATION_ID);
+  state = withoutPendingReminder(state);
 
   if (state.enabled) {
     await scheduleMainInterval(state);
@@ -317,17 +335,19 @@ async function syncAlarmsFromState() {
   const mainAlarm = await chrome.alarms.get(ALARM_NAME);
   const nudgeAlarm = await chrome.alarms.get(NUDGE_ALARM_NAME);
 
-  if (state.pendingReminderSince && !nudgeAlarm) {
-    await scheduleNudgeAlarm(state);
+  if (state.pendingReminderSince) {
+    // Pending reminders ride the nudge chain; drop a stray main alarm if any.
+    if (mainAlarm) {
+      await clearReminderAlarm();
+    }
+    if (!nudgeAlarm) {
+      await scheduleNudgeAlarm(state);
+    }
+    return state;
   }
 
-  if (!mainAlarm && !state.pendingReminderSince) {
+  if (!mainAlarm) {
     await scheduleMainInterval(state);
-  }
-
-  if (!mainAlarm && state.pendingReminderSince) {
-    // Safety: if pending but no alarms, resume nudge chain.
-    await scheduleNudgeAlarm(state);
   }
 
   return state;
@@ -531,7 +551,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             if (!failed) {
               await saveState({ onboardingComplete: true });
               await chrome.alarms.clear(CLEAR_PING_ALARM);
-              chrome.alarms.create(CLEAR_PING_ALARM, {
+              await createAlarm(CLEAR_PING_ALARM, {
                 when: Date.now() + 4000,
               });
             }
